@@ -1,0 +1,43 @@
+/* Neutral, re-brandable tokens. Components use ONLY semantic tokens. */
+:root {
+  /* brand layer: override per brand */
+  --brand-500: #0f5e57;
+  --brand-600: #0a4540;
+  --brand-100: #e6f0ee;
+  --font-display: "Bricolage Grotesque", Inter, "Noto Sans", system-ui, sans-serif;
+  --font-body: Inter, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Arabic", "Noto Sans JP", system-ui, sans-serif;
+
+  /* semantic layer */
+  --color-primary: var(--brand-500);
+  --color-primary-hover: var(--brand-600);
+  --color-primary-soft: var(--brand-100);
+  --color-bg: #edf0ee;
+  --color-surface: #fafbfa;
+  --color-text: #13201d;
+  --color-muted: #5b6b66;
+  --color-line: #d5dcd9;
+  --color-success: #1b8a5a;
+  --color-warning: #b97d00;
+  --color-danger: #d4381f;
+
+  /* shape and spacing */
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #0d1412; --color-surface: #152019; --color-text: #e8efec;
+    --color-muted: #9fb0aa; --color-line: #263832; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #0d1412; --color-surface: #152019; --color-text: #e8efec;
+  --color-muted: #9fb0aa; --color-line: #263832; color-scheme: dark;
+}
+/* example brand override */
+[data-brand="blue"] { --brand-500: #1f4fd8; --brand-600: #173a9e; --brand-100: #e8eeff; }
+
+/* result panel (always dark) and risk tones */
+:root{--color-inverse-bg:#13201d;--color-inverse-text:#eef3f1;--color-inverse-muted:#9fb0aa;--tone-low:#4fd195;--tone-mid:#f0b429;--tone-high:#ff6a4d}
