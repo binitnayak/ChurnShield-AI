@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChurnShield AI: predict customer churn and see exactly why</title>
+<meta name="description" content="ChurnShield AI scores every customer for churn risk with a logistic regression model and explains each score with SHAP. Score one customer or a whole CSV.">
+<meta property="og:title" content="ChurnShield AI: predict customer churn and see exactly why">
+<meta property="og:description" content="Churn risk for one customer or a whole CSV, with the top drivers behind every score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--s25:2px;--s50:4px;--s75:8px;--s100:12px;--s200:16px;--s300:24px;--s400:32px;--s500:40px;--s600:48px;--s700:64px;--s800:80px;--s900:96px;
+--bg:#000000;--c1:#181818;--c2:#1F1F1F;--c3:#272727;--line:#313131;--text:#ffffff;--muted:#a3a3a3;--on:#000000;--accent:#8b9cf7;--warn:#fb923c;--gold:#facc15;--ok:#34d399;--shadow:none;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:calc(var(--s800) + env(safe-area-inset-top,0px))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:24px;text-wrap:pretty;overflow-x:hidden}
+h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance}
+.h1{font-size:60px;line-height:60px;font-weight:600}.h2{font-size:48px;line-height:1;font-weight:600}.h3{font-size:36px;line-height:40px;font-weight:600}.h5{font-size:24px;line-height:32px;font-weight:600}
+.t2{font-size:18px;line-height:28px;font-weight:500}.t3{font-size:16px;line-height:24px;font-weight:500}.t4{font-size:14px;line-height:20px;font-weight:500}
+.b3{font-size:16px;line-height:24px}.b4{font-size:14px;line-height:20px;font-weight:600}.b6{font-size:14px;line-height:20px}
+.btn-md{font-size:16px;line-height:24px;font-weight:600}.btn-sm{font-size:14px;line-height:20px;font-weight:600}
+.c3{font-size:12px;line-height:16px;font-weight:600}.c5{font-size:12px;line-height:16px}
+.muted{color:var(--muted)}.grad{background:linear-gradient(to right,#FFFFFF,#9B9B9B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--s300)}
+.eyebrow{color:var(--accent);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:var(--s100)}
+.skip{position:absolute;left:var(--s200);top:-80px;background:var(--accent);color:var(--on);padding:var(--s75) var(--s100);border-radius:8px;z-index:100}.skip:focus{top:var(--s200)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{position:fixed;top:calc(var(--s200) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:var(--s400);padding:var(--s75) var(--s75) var(--s75) var(--s300);background:rgba(24,24,24,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:9999px;max-width:calc(100% - var(--s400));white-space:nowrap}
+nav .brand{display:flex;align-items:center;gap:var(--s75);color:var(--text);text-decoration:none}
+nav .links{display:flex;gap:var(--s300)}nav .links a{color:var(--muted);text-decoration:none;transition:color .3s cubic-bezier(.22,1,.36,1)}nav .links a:hover,nav .links a[aria-current=true]{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:var(--s75);min-height:44px;padding:var(--s75) var(--s200);border-radius:9999px;border:1px solid transparent;background:var(--accent);color:var(--on);cursor:pointer;font-family:inherit;text-decoration:none;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s cubic-bezier(.22,1,.36,1)}
+.btn:hover{opacity:.9;transform:translateY(-2px)}.btn:active{transform:scale(.98)}.btn.sm{min-height:36px;padding:var(--s75) var(--s100)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero{padding:var(--s900) 0 var(--s700);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s600);align-items:center}
+.hero h1,.hero .sub{max-width:680px}.hero h1{margin-bottom:var(--s200)}.hero .sub{color:var(--muted);margin-bottom:var(--s300)}
+.proof{display:flex;gap:var(--s75);align-items:center;margin-top:var(--s300);color:var(--muted)}.proof svg{color:var(--accent)}
+.card{background:var(--c1);border:1px solid var(--line);border-radius:16px;padding:var(--s300);box-shadow:var(--shadow)}
+.pill{display:inline-block;padding:var(--s25) var(--s100);border-radius:9999px;border:1px solid var(--line)}
+.res{display:flex;flex-direction:column;gap:var(--s200)}
+.res .top{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s200)}
+.big{font-size:48px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:9999px;background:var(--c3);overflow:hidden}.bar i{display:block;height:100%;transform-origin:left;border-radius:9999px}
+.drv{display:grid;gap:var(--s75)}.drv .r{display:grid;gap:var(--s50)}.drv .rh{display:flex;justify-content:space-between;gap:var(--s100)}
+.dt{position:relative;height:6px;background:var(--c3);border-radius:9999px;overflow:hidden}.dt::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
+.dt i{position:absolute;top:0;bottom:0;width:50%}.dt i.p{left:50%;transform-origin:left;background:var(--warn)}.dt i.n{right:50%;transform-origin:right;background:var(--ok)}
+section{padding:var(--s800) 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s200)}
+.stat .big{color:var(--accent)}
+.prog{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform-origin:left;transform:scaleX(0);z-index:70}
+.hero{position:relative}.hero::before{content:"";position:absolute;right:calc(var(--s800) * -1);top:var(--s300);width:440px;height:440px;border-radius:9999px;background:var(--accent);opacity:.1;pointer-events:none}
+.mq{overflow:hidden;padding:var(--s300) 0;border-block:1px solid var(--line);margin-top:var(--s800);display:grid;gap:var(--s100)}
+.mqrow{display:flex;gap:var(--s100);width:max-content}.mqrow span{padding:var(--s75) var(--s200);border:1px solid var(--line);border-radius:9999px;background:var(--c1);color:var(--muted)}
+.tag{padding:var(--s900) 0}.tag p{max-width:900px}
+.anim .w{color:rgba(255,255,255,.3)}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--s600)}
+.steps .step{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:var(--s100);opacity:.4;transition:opacity .3s cubic-bezier(.22,1,.36,1)}
+.steps .step.on{opacity:1}.steps .step span{color:var(--accent)}
+.stage{position:sticky;top:calc(var(--s800) + var(--s100));height:420px;align-self:start}
+.panel{position:absolute;inset:0;padding:var(--s300);display:flex;flex-direction:column;gap:var(--s200);justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s75)}.chip{padding:var(--s50) var(--s100);border:1px solid var(--line);border-radius:6px;background:var(--c2)}
+.prow{display:grid;grid-template-columns:150px 1fr;gap:var(--s100);align-items:center}
+.band{display:flex;height:12px;border-radius:9999px;overflow:hidden;position:relative}.band span{display:block;height:100%}
+.mark{position:absolute;top:-6px;width:2px;height:24px;background:var(--text);left:0}
+.bands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s200);margin-top:var(--s500)}
+.try{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:var(--s200);margin-top:var(--s500)}
+.pick{display:flex;flex-direction:column;gap:var(--s75)}
+.pk{text-align:left;width:100%;padding:var(--s200);border-radius:12px;border:1px solid var(--line);background:var(--c1);color:var(--text);cursor:pointer;font-family:inherit;transition:border-color .3s cubic-bezier(.22,1,.36,1),background .3s cubic-bezier(.22,1,.36,1)}
+.pk:hover{background:var(--c2)}.pk[aria-pressed=true]{border-color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--s75);margin:var(--s200) 0}
+.fl{min-height:36px;padding:0 var(--s200);border-radius:9999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;transition:color .3s cubic-bezier(.22,1,.36,1),border-color .3s cubic-bezier(.22,1,.36,1)}
+.fl[aria-pressed=true]{color:var(--text);border-color:var(--accent)}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:var(--s100) var(--s75);border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s200);margin-top:var(--s300)}
+details{border-bottom:1px solid var(--line);padding:var(--s200) 0}summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:var(--s200)}summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--accent);font-size:24px;line-height:24px;transition:transform .5s cubic-bezier(.22,1,.36,1)}details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--muted);margin-top:var(--s100);max-width:680px}.faq{max-width:760px;margin:var(--s500) auto 0}
+.cta{text-align:center}.cta h2{max-width:680px;margin:0 auto var(--s200)}.cta p{max-width:560px;margin:0 auto var(--s300);color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:var(--s400) 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s200);color:var(--muted)}footer span[aria-disabled]{margin-right:var(--s200)}
+.pipe{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr);gap:var(--s700);align-items:center;margin-top:var(--s500)}
+.pipe .col{display:flex;flex-direction:column;gap:var(--s200);position:relative;z-index:1}
+.pipe svg.flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{display:flex;gap:var(--s100);align-items:flex-start;padding:var(--s200);border:1px solid var(--line);border-radius:12px;background:var(--c1);transition:border-color .3s cubic-bezier(.22,1,.36,1)}
+.node.hit{border-color:var(--accent)}
+.node .ic{width:36px;height:36px;border-radius:8px;background:var(--c3);display:grid;place-items:center;color:var(--accent);flex:none}
+.hub{position:relative;z-index:1;border:1px solid var(--accent);border-radius:16px;background:var(--c2);padding:var(--s400) var(--s300);text-align:center;display:flex;flex-direction:column;gap:var(--s100);align-items:center}
+.hub .big{font-size:60px;line-height:60px}
+@media (max-width:900px){.pipe{grid-template-columns:1fr;gap:var(--s200)}.pipe svg.flow{display:none}.hero,.story,.try,.bands,.feat{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{position:relative;top:0;height:420px;order:-1;margin-bottom:var(--s200)}.steps .step{min-height:auto;padding:var(--s300) 0;opacity:1}}
+@media (max-width:640px){nav .links{display:none}nav{gap:var(--s200)}.h1{font-size:36px;line-height:40px}.h2{font-size:30px;line-height:36px}.h3{font-size:24px;line-height:32px}.big{font-size:36px;line-height:40px}.hero{padding-top:var(--s800)}.prow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}.anim .w{color:var(--text)}}
+</style>
+</head>
+<body>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<a class="skip btn-sm" href="#main">Skip to content</a>
+<nav aria-label="Primary">
+  <a class="brand t3" href="#top"><svg class="i" viewBox="0 0 24 24" style="color:var(--accent)" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>ChurnShield AI</a>
+  <div class="links t4"><a href="#how">How it works</a><a href="#bands">Risk bands</a><a href="#try">Try it</a><a href="#faq">FAQ</a></div>
+  <a class="btn sm btn-sm" href="/login" data-dash>Try a prediction</a>
+</nav>
+<main id="main">
+<div class="wrap" id="top">
+ <section class="hero">
+  <div>
+   <span class="eyebrow c3" data-in>Customer churn prediction</span>
+   <h1 class="h1 grad" data-in>Know which customers will churn, and why.</h1>
+   <p class="sub b3" data-in>ChurnShield AI scores each customer with a logistic regression model and explains every score with SHAP, so your team sees the drivers before anyone picks up the phone.</p>
+   <a class="btn btn-md" href="/login" data-dash data-in>Try a prediction<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+   <div class="proof b6" data-in><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>19 customer fields. Top 5 drivers on every score.</div>
+  </div>
+  <div class="card" id="heroCard" data-in role="img" aria-label="Illustrative prediction with probability and top drivers"></div>
+ </section>
+</div>
+
+<div class="wrap"><div class="stats">
+ <div class="card stat reveal"><div class="big"><span data-to="80" data-dec="1">0</span>%</div><p class="b6 muted">Model accuracy shown in the dashboard</p></div>
+ <div class="card stat reveal"><div class="big"><span data-to="19">0</span></div><p class="b6 muted">Customer fields per prediction</p></div>
+ <div class="card stat reveal"><div class="big"><span data-to="5">0</span></div><p class="b6 muted">SHAP drivers returned per score</p></div>
+ <div class="card stat reveal"><div class="big"><span data-to="3">0</span></div><p class="b6 muted">Risk bands: low, medium, high</p></div>
+</div></div>
+
+<div class="mq" aria-hidden="true"><div class="mqrow" id="mq1"></div><div class="mqrow" id="mq2"></div></div>
+
+<div class="wrap tag"><p class="h2" id="tagline">A score alone never saved a customer. Knowing why it moved gives your team the first useful thing to say.</p></div>
+
+<div class="wrap" id="how">
+ <section style="padding-bottom:0">
+  <span class="eyebrow c3">How a prediction is made</span>
+  <h2 class="h3 reveal" style="max-width:680px">From nineteen fields to one explained score.</h2>
+  <div class="story" style="margin-top:var(--s500)">
+   <div class="steps" id="steps">
+    <div class="step"><span class="b4">01</span><h3 class="h5">Enter the customer</h3><p class="b3 muted">Tenure, charges, contract, internet service, payment method and the services they use. Nineteen fields in total, filled by hand or loaded from a sample profile.</p></div>
+    <div class="step"><span class="b4">02</span><h3 class="h5">Prepare the data</h3><p class="b3 muted">Categories are one hot encoded, lined up with the exact columns the model was trained on, then scaled. Missing numbers fall back to zero.</p></div>
+    <div class="step"><span class="b4">03</span><h3 class="h5">Score with logistic regression</h3><p class="b3 muted">The model returns a churn probability and a Churn or No Churn call. It is a simple, inspectable model, which is what makes the next step honest.</p></div>
+    <div class="step"><span class="b4">04</span><h3 class="h5">Explain with SHAP</h3><p class="b3 muted">The five features with the largest impact are listed, each marked as increasing or decreasing churn, with a bar sized to its weight.</p></div>
+    <div class="step"><span class="b4">05</span><h3 class="h5">Place it in a risk band</h3><p class="b3 muted">Under 30% is low, 30% to 59.9% is medium and 60% or more is high. Bands make a queue easy to sort and easy to explain.</p></div>
+   </div>
+   <div class="stage"><div class="card" style="position:absolute;inset:0;overflow:hidden" id="stage">
+    <div class="panel" data-p><span class="c3 muted">INPUT</span><div class="chips" id="chips"></div></div>
+    <div class="panel" data-p><span class="c3 muted">PREPARE</span>
+     <div class="prow"><span class="b6">One hot encode</span><div class="bar"><i style="background:var(--accent);transform:scaleX(0)"></i></div></div>
+     <div class="prow"><span class="b6">Align to training columns</span><div class="bar"><i style="background:var(--accent);transform:scaleX(0)"></i></div></div>
+     <div class="prow"><span class="b6">Scale features</span><div class="bar"><i style="background:var(--accent);transform:scaleX(0)"></i></div></div></div>
+    <div class="panel" data-p><span class="c3 muted">SCORE · ILLUSTRATIVE</span><div class="big" id="sp">0.0%</div><div class="bar"><i id="sb" style="background:var(--warn);transform:scaleX(0)"></i></div><p class="b6 muted">Churn probability for the high risk sample profile.</p></div>
+    <div class="panel" data-p><span class="c3 muted">EXPLAIN · ILLUSTRATIVE</span><div class="drv" id="sd"></div></div>
+    <div class="panel" data-p><span class="c3 muted">RISK BAND</span><div class="band" id="sbd"><span style="width:30%;background:var(--ok)"></span><span style="width:30%;background:var(--gold)"></span><span style="width:40%;background:var(--warn)"></span><i class="mark" id="sm"></i></div>
+     <div style="display:flex;justify-content:space-between" class="c5 muted"><span>0%</span><span>30%</span><span>60%</span><span>100%</span></div><p class="t2" id="sl" style="margin-top:var(--s100)">High Risk</p></div>
+   </div></div>
+  </div>
+ </section>
+</div>
+
+<div class="wrap">
+ <section id="bands" aria-labelledby="bh">
+  <span class="eyebrow c3">Risk bands</span>
+  <h2 class="h3 reveal" id="bh" style="max-width:680px">Three bands that a whole team can read at a glance.</h2>
+  <div class="bands">
+   <article class="card reveal"><span class="pill c3" style="color:var(--ok)">Low Risk</span><h3 class="h5" style="margin:var(--s200) 0 var(--s75)">Below 30%</h3><p class="b6 muted">Behavior and contract look stable. Keep your standard cadence.</p></article>
+   <article class="card reveal"><span class="pill c3" style="color:var(--gold)">Medium Risk</span><h3 class="h5" style="margin:var(--s200) 0 var(--s75)">30% to 59.9%</h3><p class="b6 muted">Worth a closer look. The top driver tells you what to check first.</p></article>
+   <article class="card reveal"><span class="pill c3" style="color:var(--warn)">High Risk</span><h3 class="h5" style="margin:var(--s200) 0 var(--s75)">60% or more</h3><p class="b6 muted">Review first. Results are sorted with the highest probability at the top.</p></article>
+  </div>
+ </section>
+</div>
+
+<div class="wrap">
+ <section id="flow" aria-labelledby="flh">
+  <span class="eyebrow c3">One request, three answers</span>
+  <h2 class="h3 reveal" id="flh" style="max-width:680px">Nineteen fields go in. A score, its reasons and a band come out.</h2>
+  <p class="b3 muted reveal" style="max-width:560px;margin-top:var(--s100)">Every prediction follows the same path, so every answer can be traced back to the data that produced it.</p>
+  <div class="pipe" id="pipe">
+   <svg class="flow" id="pipeSvg" aria-hidden="true"></svg>
+   <div class="col">
+    <div class="node nin"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg></span><div><h3 class="t3">Customer</h3><p class="c5 muted">Gender, senior citizen, partner, dependents, tenure</p></div></div>
+    <div class="node nin"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a12 12 0 0116 0M7 12.5a8 8 0 0110 0M10 16a4 4 0 014 0"/><circle cx="12" cy="19" r="1"/></svg></span><div><h3 class="t3">Services</h3><p class="c5 muted">Phone, internet, add ons and streaming</p></div></div>
+    <div class="node nin"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><div><h3 class="t3">Billing</h3><p class="c5 muted">Contract, paperless billing, payment method, charges</p></div></div>
+   </div>
+   <div class="hub" id="hub"><span class="c3 muted">LOGISTIC REGRESSION</span><div class="big">19</div><p class="b6 muted">customer fields in, one explained score out</p><span class="c3" style="color:var(--accent)">EXPLAINABLE BY DESIGN</span></div>
+   <div class="col">
+    <div class="node nout"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/></svg></span><div><h3 class="t3">Churn probability</h3><p class="c5 muted">With a Churn or No Churn call</p></div></div>
+    <div class="node nout"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><div><h3 class="t3">Top 5 drivers</h3><p class="c5 muted">SHAP, increasing or decreasing churn</p></div></div>
+    <div class="node nout"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></span><div><h3 class="t3">Risk band</h3><p class="c5 muted">Low, medium or high</p></div></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<div class="wrap">
+ <section id="try" aria-labelledby="th">
+  <span class="eyebrow c3">Try it</span>
+  <h2 class="h3 reveal" id="th" style="max-width:680px">Pick a sample customer and read the explanation.</h2>
+  <p class="b3 muted reveal" style="max-width:560px;margin-top:var(--s100)">These three profiles come from the dashboard. The numbers below are illustrative, not live model output.</p>
+  <div class="try">
+   <div class="pick" id="pick"></div>
+   <div class="card" id="tryCard" aria-live="polite"></div>
+  </div>
+ </section>
+</div>
+
+<div class="wrap">
+ <section aria-labelledby="bth">
+  <span class="eyebrow c3">Batch mode</span>
+  <h2 class="h3 reveal" id="bth" style="max-width:680px">Score a whole customer list from one CSV.</h2>
+  <div class="feat">
+   <p class="b3 muted reveal">Upload a CSV with the 19 required columns, and an optional customerID column. Every row is scored and sorted with the highest risk first. Filter by band, search by customer or driver, then download the results as a CSV.</p>
+   <p class="b3 muted reveal">Not sure about the format? Download the sample CSV from the dashboard and replace the rows with your own customers.</p>
+  </div>
+  <div class="card reveal" style="margin-top:var(--s300)">
+   <div class="c3 muted">ILLUSTRATIVE RESULTS</div>
+   <div class="filters" role="group" aria-label="Filter by risk"><button class="fl btn-sm" aria-pressed="true" data-f="All">All</button><button class="fl btn-sm" aria-pressed="false" data-f="High Risk">High Risk</button><button class="fl btn-sm" aria-pressed="false" data-f="Medium Risk">Medium Risk</button><button class="fl btn-sm" aria-pressed="false" data-f="Low Risk">Low Risk</button></div>
+   <div class="sc"><table><thead><tr class="b6"><th>Customer</th><th>Prediction</th><th>Probability</th><th>Risk level</th><th>Top driver</th></tr></thead><tbody class="b6" id="rows"></tbody></table></div>
+  </div>
+ </section>
+</div>
+
+<div class="wrap">
+ <section id="faq" aria-labelledby="fh">
+  <h2 class="h3 reveal" id="fh" style="text-align:center">Questions, answered</h2>
+  <div class="faq">
+   <details><summary class="t3">Which model does it use?</summary><p class="b3">Logistic regression with standard feature scaling. The dashboard reports an accuracy of 80.0% for this model.</p></details>
+   <details><summary class="t3">What does SHAP add?</summary><p class="b3">For each prediction it lists the five features with the biggest impact and whether each one pushes churn up or down, so a score always arrives with reasons.</p></details>
+   <details><summary class="t3">Which fields do I need?</summary><p class="b3">Nineteen: gender, senior citizen, partner, dependents, tenure, phone and internet services, add on services, contract, paperless billing, payment method, monthly charges and total charges.</p></details>
+   <details><summary class="t3">How does batch scoring handle my file?</summary><p class="b3">It checks that the file is a CSV with all required columns, scores every row, and returns the total, the number of high risk customers and the sorted list.</p></details>
+   <details><summary class="t3">Where does my data go?</summary><p class="b3">The dashboard talks to a FastAPI service at an address you set in Settings. By default that is a local server on your own machine.</p></details>
+   <details><summary class="t3">Where is the live dashboard?</summary><p class="b3">Use the Try a prediction button at the top of the page. It opens the dashboard in a new tab.</p></details>
+  </div>
+ </section>
+</div>
+
+<div class="wrap"><section class="cta" aria-labelledby="ch">
+  <h2 class="h2 reveal" id="ch">Give every score a reason.</h2>
+  <p class="b3 reveal">Pick a sample customer, read the drivers, then decide what your team does next.</p>
+  <a class="btn btn-md reveal" href="/login" data-dash>Try a prediction<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+</section></div>
+</main>
+<div class="wrap"><footer class="b6"><span>© ChurnShield AI</span><span><span aria-disabled="true" title="{{privacy policy link}}">Privacy policy</span><span aria-disabled="true" title="{{terms link}}">Terms</span></span></footer></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+const $=(s,c=document)=>c.querySelector(s),$$=(s,c=document)=>[...c.querySelectorAll(s)];
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,G=window.gsap;
+const bez=(a,b,c,d)=>t=>{let lo=0,hi=1,m;for(let k=0;k<24;k++){m=(lo+hi)/2;(3*(1-m)**2*m*a+3*(1-m)*m*m*c+m**3)<t?lo=m:hi=m}m=(lo+hi)/2;return 3*(1-m)**2*m*b+3*(1-m)*m*m*d+m**3};
+const E=bez(.22,1,.36,1),fmt=n=>n.toFixed(1)+'%';
+const P=[
+{id:'CUST-1042',n:'High risk profile',s:'Month to month · Fiber optic · 2 months · $95.50',p:77.8,band:'High Risk',col:'var(--warn)',d:[['tenure',1.12],['InternetService_Fiber optic',.64],['Contract_Two year',.57],['TechSupport_Yes',.31],['PaymentMethod_Electronic check',.22]]},
+{id:'CUST-2089',n:'Low risk profile',s:'Two year · DSL · 60 months · $68.00',p:9.3,band:'Low Risk',col:'var(--ok)',d:[['tenure',-1.05],['Contract_Two year',-.78],['TechSupport_Yes',-.33],['OnlineSecurity_Yes',-.29],['MonthlyCharges',.12]]},
+{id:'CUST-3114',n:'Long term loyal profile',s:'Two year · Full support · 70 months · $74.50',p:3.6,band:'Low Risk',col:'var(--ok)',d:[['tenure',-1.31],['Contract_Two year',-.81],['TotalCharges',-.52],['TechSupport_Yes',-.3],['DeviceProtection_Yes',-.18]]}];
+function result(el,p,anim){
+ el.innerHTML=`<div class="res"><div class="top"><div><span class="c3 muted">${p.id} · ILLUSTRATIVE</span><div class="big" data-n>${anim?'0.0%':fmt(p.p)}</div></div><span class="pill c3" style="color:${p.col}">${p.band}</span></div>
+ <div class="bar"><i data-b style="background:${p.col};transform:scaleX(${anim?0:p.p/100})"></i></div>
+ <div class="drv">${p.d.map(([f,v])=>`<div class="r"><div class="rh b6"><span>${f}</span><span class="muted">${v>0?'Increases':'Decreases'} churn ${v>0?'+':'−'}${Math.abs(v).toFixed(2)}</span></div><div class="dt"><i class="${v>0?'p':'n'}" data-d="${Math.abs(v)/1.4}" style="transform:scaleX(${anim?0:Math.abs(v)/1.4})"></i></div></div>`).join('')}</div></div>`;
+ if(anim&&G){const o={v:0},n=$('[data-n]',el);G.to(o,{v:p.p,duration:1.2,ease:E,onUpdate:()=>n.textContent=fmt(o.v)});G.to($('[data-b]',el),{scaleX:p.p/100,duration:1.2,ease:E});G.to($$('[data-d]',el),{scaleX:i=>+$$('[data-d]',el)[i].dataset.d,duration:.9,ease:E,stagger:.08,delay:.2})}
+}
+// pick + try
+$('#pick').innerHTML=P.map((p,k)=>`<button type="button" class="pk" aria-pressed="${k===0}" data-k="${k}"><span class="t3" style="display:block">${p.id} · ${p.n}</span><span class="b6 muted">${p.s}</span></button>`).join('');
+$('#pick').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;$$('.pk').forEach(x=>x.setAttribute('aria-pressed',x===b));result($('#tryCard'),P[+b.dataset.k],true)});
+result($('#tryCard'),P[0],false);result($('#heroCard'),P[0],!!G&&!rm);
+// batch table
+const R=[['CUST-1042','Churn','77.8%','High Risk','tenure'],['CUST-3114','No Churn','31.4%','Medium Risk','Contract_One year'],['CUST-2089','No Churn','9.3%','Low Risk','tenure']];
+function rows(f){$('#rows').innerHTML=R.filter(r=>f==='All'||r[3]===f).map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="5">No customers in this band.</td></tr>';if(G&&!rm)G.from('#rows tr',{y:12,autoAlpha:0,duration:.5,ease:E,stagger:.06})}
+rows('All');
+$$('.fl').forEach(b=>b.onclick=()=>{$$('.fl').forEach(x=>x.setAttribute('aria-pressed',x===b));rows(b.dataset.f)});
+// story panels content
+$('#chips').innerHTML=['gender','SeniorCitizen','Partner','Dependents','tenure','PhoneService','MultipleLines','InternetService','OnlineSecurity','OnlineBackup','DeviceProtection','TechSupport','StreamingTV','StreamingMovies','Contract','PaperlessBilling','PaymentMethod','MonthlyCharges','TotalCharges'].map(c=>`<span class="chip c5">${c}</span>`).join('');
+$('#sd').innerHTML=P[0].d.map(([f,v])=>`<div class="r"><div class="rh b6"><span>${f}</span><span class="muted">+${v.toFixed(2)}</span></div><div class="dt"><i class="p" data-d="${v/1.4}" style="transform:scaleX(${v/1.4})"></i></div></div>`).join('');
+if(G&&window.ScrollTrigger&&!rm){
+ document.documentElement.classList.add('anim');G.registerPlugin(ScrollTrigger);
+ G.from('[data-in]',{y:32,autoAlpha:0,duration:.8,ease:E,stagger:.08});
+ G.set('.reveal',{autoAlpha:0,y:32});ScrollTrigger.batch('.reveal',{start:'top 88%',once:true,onEnter:b=>G.to(b,{autoAlpha:1,y:0,duration:.7,ease:E,stagger:.08})});
+ $$('[data-to]').forEach(el=>{const t=+el.dataset.to,dec=+el.dataset.dec||0,o={v:0};ScrollTrigger.create({trigger:el,start:'top 90%',once:true,onEnter:()=>G.to(o,{v:t,duration:1.4,ease:E,onUpdate:()=>el.textContent=o.v.toFixed(dec)})})});
+ const tg=$('#tagline');tg.innerHTML=tg.textContent.split(' ').map(w=>`<span class="w">${w}</span>`).join(' ');
+ G.to('#tagline .w',{color:'#ffffff',ease:E,stagger:.2,duration:1,scrollTrigger:{trigger:tg,start:'top 80%',end:'bottom 45%',scrub:.6}});
+ const panels=$$('[data-p]'),steps=$$('.step');G.set(panels,{autoAlpha:0});
+ const enter=[
+  ()=>G.fromTo('.chip',{y:12,autoAlpha:0},{y:0,autoAlpha:1,duration:.5,ease:E,stagger:.03}),
+  ()=>G.fromTo($$('.bar i',panels[1]),{scaleX:0},{scaleX:1,duration:.9,ease:E,stagger:.2}),
+  ()=>{const o={v:0};G.to(o,{v:77.8,duration:1.2,ease:E,onUpdate:()=>$('#sp').textContent=fmt(o.v)});G.fromTo('#sb',{scaleX:0},{scaleX:.778,duration:1.2,ease:E})},
+  ()=>G.fromTo($$('#sd .dt i'),{scaleX:0},{scaleX:i=>+$$('#sd .dt i')[i].dataset.d,duration:.9,ease:E,stagger:.1}),
+  ()=>{G.fromTo('#sm',{left:'0%'},{left:'77.8%',duration:1.2,ease:E});G.fromTo('#sl',{y:12,autoAlpha:0},{y:0,autoAlpha:1,duration:.6,ease:E,delay:.6})}];
+ let cur=-1;const go=i=>{if(i===cur)return;cur=i;steps.forEach((s,k)=>s.classList.toggle('on',k===i));G.to(panels,{autoAlpha:0,duration:.3,ease:E,overwrite:true});G.to(panels[i],{autoAlpha:1,duration:.5,ease:E});enter[i]()};
+ steps.forEach((s,i)=>ScrollTrigger.create({trigger:s,start:'top 55%',end:'bottom 55%',onToggle:t=>t.isActive&&go(i)}));
+ go(0);
+}else{$('.stage').style.cssText='position:relative;height:auto';$('#stage').style.cssText='position:relative;inset:auto';$$('[data-p]').forEach(p=>{p.style.position='relative';p.style.display='flex'});$$('.step').forEach(x=>x.classList.add('on'));$$('[data-to]').forEach(el=>el.textContent=el.dataset.to+(+el.dataset.dec?'.0':''));$$('.bar i').forEach(i=>i.style.transform='scaleX(1)');$('#sp').textContent='77.8%';$('#sb').style.transform='scaleX(.778)';$('#sm').style.left='77.8%'}
+// dashboard link: routes to login gate first, then dashboard after Supabase auth
+const DASHBOARD_URL='/login';
+$$('[data-dash]').forEach(a=>{a.href=DASHBOARD_URL});
+// field name ribbon, moved by scroll
+const F=$$('#chips .chip').map(c=>c.textContent);
+['mq1','mq2'].forEach((id,k)=>{const r=k?[...F].reverse():F;$('#'+id).innerHTML=[...r,...r].map(t=>`<span class="b6">${t}</span>`).join('')});
+if(G&&window.ScrollTrigger&&!rm){
+ G.to('#prog',{scaleX:1,ease:'none',scrollTrigger:{start:0,end:'max',scrub:.3}});
+ G.to('#heroCard',{yPercent:-6,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+ G.fromTo('#mq1',{xPercent:0},{xPercent:-35,ease:'none',scrollTrigger:{trigger:'.mq',start:'top bottom',end:'bottom top',scrub:.6}});
+ G.fromTo('#mq2',{xPercent:-35},{xPercent:0,ease:'none',scrollTrigger:{trigger:'.mq',start:'top bottom',end:'bottom top',scrub:.6}});
+}
+// pipeline flow: pulses travel from the 19 fields into the model, then out to the three answers
+(()=>{const box=$('#pipe');if(!box||!G||rm||!window.ScrollTrigger)return;const svg=$('#pipeSvg'),hub=$('#hub'),NS='http://www.w3.org/2000/svg';let tl=null,st=null,w0=0;
+const pt=(el,side)=>{const b=el.getBoundingClientRect(),r=box.getBoundingClientRect();return{x:(side==='r'?b.right:b.left)-r.left,y:b.top+b.height/2-r.top}};
+function build(){if(tl)tl.kill();if(st)st.kill();svg.innerHTML='';if(innerWidth<=900)return;
+ const r=box.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
+ const I=$$('.nin',box),O=$$('.nout',box),pairs=[...I.map(e=>[pt(e,'r'),pt(hub,'l'),null]),...O.map(e=>[pt(hub,'r'),pt(e,'l'),e])];
+ tl=G.timeline({repeat:-1,repeatDelay:1.4,paused:true});
+ tl.call(()=>O.forEach(e=>e.classList.remove('hit')),null,0);
+ pairs.forEach(([a,b,target],k)=>{const m=(a.x+b.x)/2,p=document.createElementNS(NS,'path');p.setAttribute('d','M'+a.x+' '+a.y+'C'+m+' '+a.y+' '+m+' '+b.y+' '+b.x+' '+b.y);p.style.cssText='fill:none;stroke:var(--line);stroke-width:1.5';svg.appendChild(p);
+  const c=document.createElementNS(NS,'circle');c.setAttribute('r','4');c.style.cssText='fill:var(--accent);opacity:0';svg.appendChild(c);
+  const L=p.getTotalLength(),o={v:0},at=k<3?k*.25:1.7+(k-3)*.25;
+  tl.fromTo(o,{v:0},{v:1,duration:1.1,ease:E,onUpdate:()=>{const q=p.getPointAtLength(L*o.v);c.setAttribute('transform','translate('+q.x+' '+q.y+')');c.style.opacity=Math.sin(Math.PI*o.v)}},at);
+  if(target)tl.call(()=>target.classList.add('hit'),null,at+1.1)});
+ tl.to(hub,{scale:1.03,duration:.3,ease:E,yoyo:true,repeat:1},1.4);
+ st=ScrollTrigger.create({trigger:box,start:'top 85%',end:'bottom 15%',onToggle:s=>s.isActive?tl.play():tl.pause()})}
+new ResizeObserver(()=>{if(Math.abs(box.offsetWidth-w0)>2){w0=box.offsetWidth;build()}}).observe(box);
+})();
+// current nav
+const nl=$$('nav .links a');new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)nl.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'}).observe&&['how','bands','try','faq'].forEach(id=>{new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)nl.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+id))}),{rootMargin:'-40% 0px -55% 0px'}).observe(document.getElementById(id))});
+</script>
+</body>
+</html>

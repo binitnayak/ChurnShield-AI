@@ -6,3 +6,4 @@ venv/
 data/*.csv
 artifacts/*.pkl
 .env
+.wrangler/
